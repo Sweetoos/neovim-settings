@@ -2,6 +2,7 @@ return {
     {
         "nvim-treesitter/nvim-treesitter",
         lazy = false,
+        branch = "master",
         build = ":TSUpdate",
         config = function()
             local config = require("nvim-treesitter.configs")
@@ -17,10 +18,10 @@ return {
                     "java",
                     "python",
                     "rust",
-                    "cmake",
                     "make",
                     "typescript",
-                    "tsx"
+                    "tsx",
+                    "go"
                 },
                 highlight = { enable = true },
                 indent = { enable = true },

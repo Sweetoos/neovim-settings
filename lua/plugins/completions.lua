@@ -17,6 +17,7 @@ return {
   },
   {
     "hrsh7th/nvim-cmp",
+    dependencies = { "hrsh7th/cmp-buffer", "windwp/nvim-autopairs", "L3MON4D3/LuaSnip" },
     lazy = false,
     config = function()
       local cmp = require("cmp")

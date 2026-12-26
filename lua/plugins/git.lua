@@ -6,7 +6,7 @@ return {
       "nvim-tree/nvim-web-devicons",
       "sindrets/diffview.nvim",
     },
-    lazy = false,
+    cmd = "Neogit",
     config = function()
       require("neogit").setup({
         disable_signs = false,
@@ -107,7 +107,7 @@ return {
     dependencies = {
       "nvim-lua/plenary.nvim",
     },
-    lazy = false,
+    cmd = { "DiffviewOpen", "DiffviewClose", "DiffviewFileHistory", "DiffviewToggleFiles", "DiffviewFocusFiles", "DiffviewRefresh" },
     config = function()
       require("diffview").setup({
         enhanced_diff_hl = true,

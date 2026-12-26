@@ -1,48 +1,22 @@
+local servers = {
+    "lua_ls", "ts_ls", "clangd", "ast_grep", "pyright", "ruff", "html", "cssls",
+    "eslint", "gopls", "rust_analyzer", "bashls", "jsonls", "yamlls", "marksman", "cmake", "vue_ls",
+}
+
 return {
+    { "mason-org/mason.nvim", version = "^2.0.0", opts = {} },
     {
-        "williamboman/mason.nvim",
-        version = "^1.0.0",
-        lazy = false,
+        "mason-org/mason-lspconfig.nvim",
+        version = "^2.0.0",
+        dependencies = { "mason-org/mason.nvim", "neovim/nvim-lspconfig", "hrsh7th/cmp-nvim-lsp" },
         config = function()
-            require("mason").setup()
-        end,
-    },
-    {
-        "williamboman/mason-lspconfig.nvim",
-        version = "^1.0.0",
-        dependencies={"williamboman/mason.nvim"},
-        lazy = false,
-        config = function()
-            require("mason-lspconfig").setup({
-                ensure_installed = { 
-                    "lua_ls", 
-                    "ts_ls", 
-                    "clangd", 
-                    "ast_grep", 
-                    "pyright",
-                    "html",
-                    "cssls",
-                    "eslint"
-                },
-            })
-        end,
-        opts = {
-            auto_install = true,
-        },
-    },
-    {
-        "neovim/nvim-lspconfig",
-        dependencies={"williamboman/mason.nvim"},
-        lazy = false,
-        config = function()
-            -- Define on_attach function
             local on_attach = function(client, bufnr)
                 local bufopts = { noremap = true, silent = true, buffer = bufnr }
                 vim.keymap.set('n', 'gD', vim.lsp.buf.declaration, bufopts)
                 vim.keymap.set('n', 'gd', vim.lsp.buf.definition, bufopts)
                 vim.keymap.set('n', 'K', vim.lsp.buf.hover, bufopts)
                 vim.keymap.set('n', 'gi', vim.lsp.buf.implementation, bufopts)
-                vim.keymap.set('n', '<C-k>', vim.lsp.buf.signature_help, bufopts)
+                -- vim.keymap.set('n', '<C-k>', vim.lsp.buf.signature_help, bufopts) -- Commented out to avoid conflict with Harpoon
                 vim.keymap.set('n', '<space>wa', vim.lsp.buf.add_workspace_folder, bufopts)
                 vim.keymap.set('n', '<space>wr', vim.lsp.buf.remove_workspace_folder, bufopts)
                 vim.keymap.set('n', '<space>wl', function()
@@ -52,25 +26,12 @@ return {
                 vim.keymap.set('n', '<space>rn', vim.lsp.buf.rename, bufopts)
                 vim.keymap.set('n', '<space>ca', vim.lsp.buf.code_action, bufopts)
                 vim.keymap.set('n', 'gr', vim.lsp.buf.references, bufopts)
-                vim.keymap.set('n', '<space>f', function() vim.lsp.buf.format { async = true } end, bufopts)
             end
 
             local capabilities = require("cmp_nvim_lsp").default_capabilities()
-            
-            -- TypeScript/JavaScript
-            vim.lsp.config('ts_ls', {
-                capabilities = capabilities,
-                on_attach = on_attach,
-            })
-            vim.lsp.enable('ts_ls')
-            
-            -- Lua
-            vim.lsp.config('lua_ls', {
-                capabilities = capabilities,
-                on_attach = on_attach,
-            })
-            vim.lsp.enable('lua_ls')
-            
+            for _, server in ipairs(servers) do
+                vim.lsp.config(server, { capabilities = capabilities, on_attach = on_attach })
+            end
             -- C/C++
             vim.lsp.config('clangd', {
                 capabilities = capabilities,
@@ -81,7 +42,6 @@ return {
                 cmd = {
                     "clangd",
                     "--background-index",
-                    "--log=verbose",
                     "--pretty",
                     "--header-insertion=never",
                     "--clang-tidy",
@@ -99,45 +59,35 @@ return {
                     },
                 },
             })
-            vim.lsp.enable('clangd')
-            
-            -- AST Grep
-            vim.lsp.config('ast_grep', {
-                capabilities = capabilities,
-                on_attach = on_attach,
+            vim.lsp.config("gopls", { settings = { gopls = { staticcheck = true } } })
+            -- Prefer the server built for the active Rust toolchain.
+            local rust_cmd
+            if vim.fn.executable("rustup") == 1 then
+                rust_cmd = function(dispatchers, config)
+                    local cwd = config.root_dir or vim.fn.getcwd()
+                    local result = vim.system({ "rustup", "which", "rust-analyzer" }, { cwd = cwd, text = true }):wait(2000)
+                    local binary = result.code == 0 and vim.trim(result.stdout) or "rust-analyzer"
+                    return vim.lsp.rpc.start({ binary }, dispatchers, { cwd = cwd })
+                end
+            end
+            vim.lsp.config("rust_analyzer", {
+                cmd = rust_cmd,
+                settings = { ["rust-analyzer"] = { check = { command = "clippy" } } },
             })
-            vim.lsp.enable('ast_grep')
-            
-            -- Python
-            vim.lsp.config('pyright', {
-                capabilities = capabilities,
-                on_attach = on_attach,
+            vim.lsp.config("ts_ls", {
+                filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact", "vue" },
+                init_options = {
+                    plugins = { {
+                        name = "@vue/typescript-plugin",
+                        location = vim.fn.stdpath("data") .. "/mason/packages/vue-language-server/node_modules/@vue/language-server",
+                        languages = { "vue" },
+                    } },
+                },
             })
-            vim.lsp.enable('pyright')
-            
-            -- HTML
-            vim.lsp.config('html', {
-                capabilities = capabilities,
-                on_attach = on_attach,
-                filetypes = { "html", "htm" },
-            })
-            vim.lsp.enable('html')
-            
-            -- CSS
-            vim.lsp.config('cssls', {
-                capabilities = capabilities,
-                on_attach = on_attach,
-                filetypes = { "css", "scss", "less" },
-            })
-            vim.lsp.enable('cssls')
-            
-            -- ESLint
-            vim.lsp.config('eslint', {
-                capabilities = capabilities,
-                on_attach = on_attach,
-                filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact" },
-            })
-            vim.lsp.enable('eslint')
+            vim.lsp.config("cssls", { filetypes = { "css", "scss", "less" } })
+            vim.lsp.config("eslint", { filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact", "vue" } })
+            require("mason-lspconfig").setup({ ensure_installed = servers, automatic_enable = false })
+            vim.lsp.enable(servers)
         end,
     },
 }
